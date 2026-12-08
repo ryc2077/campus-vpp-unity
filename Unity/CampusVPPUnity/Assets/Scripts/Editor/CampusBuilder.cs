@@ -520,7 +520,7 @@ public static class CampusBuilder
         mesh.vertices = verts;
         mesh.RecalculateNormals();
         mesh.RecalculateBounds();
-        Object.DestroyImmediate(pb.gameObject);
+        UnityEngine.Object.DestroyImmediate(pb.gameObject);
         return mesh;
     }
 
@@ -789,14 +789,14 @@ public static class CampusBuilder
     {
         long tris = 0;
         int gos = 0;
-        foreach (var mf in Object.FindObjectsByType<MeshFilter>(FindObjectsSortMode.None))
+        foreach (var mf in UnityEngine.Object.FindObjectsByType<MeshFilter>(FindObjectsSortMode.None))
         {
             gos++;
             if (mf.sharedMesh != null) tris += mf.sharedMesh.triangles.Length / 3;
         }
         var stats = new
         {
-            gameObjects = Object.FindObjectsByType<GameObject>(FindObjectsSortMode.None).Length,
+            gameObjects = UnityEngine.Object.FindObjectsByType<GameObject>(FindObjectsSortMode.None).Length,
             meshFilters = gos,
             triangles = tris,
             unityVersion = Application.unityVersion,

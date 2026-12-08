@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <OutputType>Library</OutputType>
+    <AssemblyName>CampusVPP.StubCheck</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <NoWarn>CS1591;CS0618;CS0169;CS0649</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Stubs/**/*.cs" />
+    <Compile Include="../Unity/CampusVPPUnity/Assets/Scripts/Editor/**/*.cs" />
+    <!-- 运行时脚本在子线交文件后再纳入编译检查 -->
+    <Compile Include="../Unity/CampusVPPUnity/Assets/Scripts/Runtime/**/*.cs" Condition="'$(IncludeRuntime)' == 'true'" />
+  </ItemGroup>
+</Project>
