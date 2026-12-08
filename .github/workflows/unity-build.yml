@@ -1,0 +1,109 @@
+# Unity URP 校园重构试验：生成场景、渲染截图、编 Windows 播放器
+#
+# 前置条件（缺一不可，否则 job 会在激活那步失败）：
+#   仓库 Secrets 里须有 UNITY_LICENSE（.ulf 全文）、UNITY_EMAIL、UNITY_PASSWORD。
+#   办理方法：本机装 Unity Hub → 登录 Unity ID → Preferences → Licenses → Add →
+#   Get a free personal license → 激活后立即在 Hub 里退出登录（归还席位）→
+#   把 .ulf 文件全文（Windows: C:\ProgramData\Unity\Unity_lic.ulf；
+#   macOS: /Library/Application Support/Unity/Unity_lic.ulf；
+#   Linux: ~/.local/share/unity3d/Unity/Unity_lic.ulf）存进 secrets。
+#   .alf 手动激活流程已废弃，不要用。
+#
+# 版本钉死：Unity 6000.3.30f1 + URP 17.3.0 + ProBuilder 6.1.4。
+# 若 6000.3.30f1 的 game-ci 镜像还没发布，把 unityVersion 和
+# ProjectSettings/ProjectVersion.txt 一起退到 6000.3.29f1。
+#
+# 截图是 spike：ubuntu 容器默认 -nographics，Camera.Render() 出黑图，所以截图 job
+# 跑在 macOS 上开 enableGpu（game-ci 文档：该开关仅 macOS 有效）。若 macOS 也出黑图，
+# 备选是先编 Windows 播放器、再在 windows-latest 上跑播放器实机截图。
+
+name: Unity Build
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  screenshot:
+    name: Generate scene + aerial screenshot
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: true }
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-Campus-${{ hashFiles('Unity/CampusVPPUnity/Assets/**', 'Unity/CampusVPPUnity/Packages/**', 'Unity/CampusVPPUnity/ProjectSettings/**') }}
+          restore-keys: |
+            Library-Campus-
+      - name: Capture aerial screenshot
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: Unity/CampusVPPUnity
+          unityVersion: 6000.3.30f1
+          targetPlatform: StandaloneOSX
+          buildMethod: CampusBuilder.RenderAerialScreenshot
+          customParameters: -screenshotDir screenshots -screenshotWidth 1536 -screenshotHeight 1024
+          versioning: None
+          enableGpu: true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: Unity/CampusVPPUnity/screenshots
+
+  build:
+    name: Build Windows player
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: true }
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force
+          df -h
+      - uses: actions/cache@v4
+        with:
+          path: Unity/CampusVPPUnity/Library
+          key: Library-Campus-Windows-${{ hashFiles('Unity/CampusVPPUnity/Assets/**', 'Unity/CampusVPPUnity/Packages/**', 'Unity/CampusVPPUnity/ProjectSettings/**') }}
+          restore-keys: |
+            Library-Campus-Windows-
+      - name: Build Windows player
+        id: buildStep
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: Unity/CampusVPPUnity
+          unityVersion: 6000.3.30f1
+          targetPlatform: StandaloneWindows64
+          buildMethod: CampusBuilder.BuildWindowsPlayer
+          versioning: None
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StandaloneWindows64
+          path: Unity/CampusVPPUnity/build/StandaloneWindows64
+      - name: Zip build
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          pushd Unity/CampusVPPUnity/build/StandaloneWindows64
+          zip -r ../../../CampusVPPUnity-Windows64.zip .
+          popd
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: Unity/CampusVPPUnity/CampusVPPUnity-Windows64.zip
+          generate_release_notes: true
