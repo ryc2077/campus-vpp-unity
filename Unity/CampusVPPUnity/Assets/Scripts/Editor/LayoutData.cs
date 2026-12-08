@@ -42,11 +42,11 @@ public static class LayoutData
     // 三翼在 x=-14 一线（东西跨度 -58..30，宽 88m），两翼在 x=80 一线（36..124）。
     public static readonly Building[] Wings = new Building[]
     {
-        new Building { name = "好学", cx = -14f, cz = 85.5f,  w = 88f, d = 17.2f, h = 13.5f, wall = "white", roof = "darkroof", floors = 4 },
-        new Building { name = "立德", cx = -14f, cz = 35.5f,  w = 88f, d = 17.2f, h = 13.5f, wall = "white", roof = "darkroof", floors = 4 },
-        new Building { name = "明德", cx = -14f, cz = -7.5f,  w = 88f, d = 17.2f, h = 13.5f, wall = "white", roof = "darkroof", floors = 4 },
-        new Building { name = "启方", cx = 80f,  cz = 15f,    w = 88f, d = 17.2f, h = 13.5f, wall = "white", roof = "darkroof", floors = 4 },
-        new Building { name = "励学", cx = 80f,  cz = -22.5f, w = 88f, d = 17.2f, h = 13.5f, wall = "white", roof = "darkroof", floors = 4 },
+        new Building { name = "好学", cx = -14f, cz = 85.5f,  w = 88f, d = 17.2f, h = 14f, wall = "white", roof = "darkroof", floors = 4 },
+        new Building { name = "立德", cx = -14f, cz = 35.5f,  w = 88f, d = 17.2f, h = 14f, wall = "white", roof = "darkroof", floors = 4 },
+        new Building { name = "明德", cx = -14f, cz = -7.5f,  w = 88f, d = 17.2f, h = 14f, wall = "white", roof = "darkroof", floors = 4 },
+        new Building { name = "启方", cx = 80f,  cz = 15f,    w = 88f, d = 17.2f, h = 14f, wall = "white", roof = "darkroof", floors = 4 },
+        new Building { name = "励学", cx = 80f,  cz = -22.5f, w = 88f, d = 17.2f, h = 14f, wall = "white", roof = "darkroof", floors = 4 },
     };
 
     // 跑道：体育场形，南北向长轴。中心 (-109, 18)，总长 176（直道 84 + 两端半圆 R46），宽 92，带宽 8。
@@ -113,6 +113,12 @@ public static class LayoutData
         new Rect(-210f, -210f, 110f, 128f), // 西南草坪树丛
         new Rect(50f, -82f, 60f, 50f),      // 池塘周边
     };
+
+    // 南北向步道 s3_walkway：中心 (33,31.5)，6×125（y -31~94），教学东西组之间的步行道（.blend 实测）。
+    public const float WalkwayCx = 33f;
+    public const float WalkwayCz = 31.5f;
+    public const float WalkwayW = 6f;
+    public const float WalkwayD = 125f;
 
     // 草坪分区：整块地面除建筑/道路/跑道/池塘/广场外的区域由 CampusBuilder 按排除法撒点。
     public const int GrassTufts = 12000;

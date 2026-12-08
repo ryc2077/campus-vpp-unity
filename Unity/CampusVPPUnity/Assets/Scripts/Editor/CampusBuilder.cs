@@ -254,6 +254,8 @@ public static class CampusBuilder
     {
         // 地面 420x420，草地底色，y=0
         Box("Ground", new Vector3(0, -0.25f, 0), new Vector3(LayoutData.GroundSize, 0.5f, LayoutData.GroundSize), "ground", root);
+        // 远景底面（.blend 背景林带远超 420 地面，北到 y=608；大底面托住航拍边缘，不露虚空）
+        Box("BackgroundGround", new Vector3(0, -0.6f, 0), new Vector3(1200f, 0.5f, 1200f), "ground", root);
     }
 
     static void BuildTrackAndField(Transform root)
@@ -328,6 +330,8 @@ public static class CampusBuilder
         Box("RoadEastLine", new Vector3(LayoutData.RoadEastX, 0.05f, ewC), new Vector3(0.3f, 0.02f, ewLen), "roadline", root);
         Box("RoadNorthLine", new Vector3(0, 0.05f, LayoutData.RoadNorthZ), new Vector3(nsLen, 0.02f, 0.3f), "roadline", root);
         Box("RoadSouthLine", new Vector3(0, 0.05f, LayoutData.RoadSouthZ), new Vector3(nsLen, 0.02f, 0.3f), "roadline", root);
+        // 南北向步道 s3_walkway (33,31.5)，6×125
+        Box("Walkway", new Vector3(LayoutData.WalkwayCx, 0.02f, LayoutData.WalkwayCz), new Vector3(LayoutData.WalkwayW, 0.04f, LayoutData.WalkwayD), "plaza", root);
         // 白虚线（合并成一个网格）：沿四条路，每 6m 一段 3m 白线；范围按路的实际起止
         var rects = new List<(float, float, float, float)>();
         for (float z = ewC - ewLen / 2f + 6f; z < ewC + ewLen / 2f - 3f; z += 6f)
@@ -445,6 +449,63 @@ public static class CampusBuilder
         Box("TowerAccent", new Vector3(tower.cx - 10f, tower.h / 2f, tower.cz + tower.d / 2f + 0.08f), new Vector3(1.2f, tower.h * 0.8f, 0.25f), "redcol", root);
     }
 
+    static void BuildCorridors(Transform root)
+    {
+        // 连廊（.blend 实测，z 3.5~3.9 的盖板）：北庭两条、南庭两条、东庭两条
+        var corridors = new (float x, float z, float len)[]
+        {
+            (-28f, 60.5f, 33f), (-16f, 60.5f, 33f),
+            (-28f, 14f, 26f), (-16f, 14f, 26f),
+            (66f, -3.75f, 20.5f), (78f, -3.75f, 20.5f),
+        };
+        foreach (var c in corridors)
+            Box("Corridor", new Vector3(c.x, 3.7f, c.z), new Vector3(3f, 0.4f, c.len), "white", root);
+    }
+
+    static void BuildPavilion(Transform root)
+    {
+        // 池塘西南角小亭 v5_pavilion (52,-70)，5×5、高 4.3
+        float cx = 52f, cz = -70f;
+        Box("PavilionBase", new Vector3(cx, 0.15f, cz), new Vector3(5f, 0.3f, 5f), "plaza", root);
+        foreach (var sx in new[] { -2f, 2f })
+            foreach (var sz in new[] { -2f, 2f })
+                Box("PavilionPost", new Vector3(cx + sx, 1.8f, cz + sz), new Vector3(0.3f, 3.3f, 0.3f), "redcol", root);
+        Box("PavilionRoof", new Vector3(cx, 3.8f, cz), new Vector3(6f, 0.25f, 6f), "darkroof", root);
+        Box("PavilionRoofTop", new Vector3(cx, 4.05f, cz), new Vector3(4f, 0.25f, 4f), "darkroof", root);
+    }
+
+    static void BuildRoofDetails(Transform root)
+    {
+        // 五翼楼梯塔（.blend 实测）：西组三翼两端到 16.4m，启方东端到 16.4m，励学东端仅到 14.4m
+        var wingTowers = new (float x, float z, float top)[]
+        {
+            (-56.5f, 85.5f, 16.4f), (28.5f, 85.5f, 16.4f),
+            (-56.5f, 35.5f, 16.4f), (28.5f, 35.5f, 16.4f),
+            (-56.5f, -7.5f, 16.4f), (28.5f, -7.5f, 16.4f),
+            (122.5f, 15f, 16.4f), (122.5f, -22.5f, 14.4f),
+        };
+        foreach (var t in wingTowers)
+        {
+            float h = t.top - 14f;
+            Box("WingStairTower", new Vector3(t.x, 14f + h / 2f, t.z), new Vector3(3f, h, 3f), "white", root);
+            if (t.top > 15f)
+                Box("WingStairTowerCap", new Vector3(t.x, t.top + 0.05f, t.z), new Vector3(3.4f, 0.1f, 3.4f), "darkroof", root);
+        }
+        // 各楼屋顶梯房（.blend 实测位置，4×3；3 层楼到 13.85m、4 层楼到 16.85m；大美轩梯房位置未单独提取，暂略）
+        var stairs = new (float x, float z, float roof, float top)[]
+        {
+            (-131f, 120f, 11f, 13.85f),   // 艺体馆
+            (109f, 105f, 11f, 13.85f),    // 餐厅
+            (60.5f, 120f, 14f, 16.85f),   // 大诚厅
+            (121.2f, -55f, 14f, 16.85f),  // 宿舍
+            (110.2f, 50f, 14f, 16.85f),   // 报告厅
+            (38.5f, -3.8f, 10f, 12.85f),  // 连廊低翼
+            (66f, 80f, 11f, 13.85f),      // 塔南附楼
+        };
+        foreach (var s in stairs)
+            Box("RoofStair", new Vector3(s.x, (s.roof + s.top) / 2f, s.z), new Vector3(4f, s.top - s.roof, 3f), "white", root);
+    }
+
     // ---------------- 树与草 ----------------
 
     // 按目标尺寸生成共享网格：先按 ProBuilder 默认形状建，再按实测包围盒把顶点缩放到目标尺寸。
@@ -517,6 +578,12 @@ public static class CampusBuilder
         return false;
     }
 
+    static bool InsideWalkway(float x, float z)
+    {
+        return Mathf.Abs(x - LayoutData.WalkwayCx) < LayoutData.WalkwayW / 2f + 1f &&
+            Mathf.Abs(z - LayoutData.WalkwayCz) < LayoutData.WalkwayD / 2f + 1f;
+    }
+
     static void BuildTrees(Transform root)
     {
         Rng = new System.Random(12345);
@@ -542,7 +609,7 @@ public static class CampusBuilder
             {
                 float x = zone.rect.x + (float)Rng.NextDouble() * zone.rect.width;
                 float z = zone.rect.y + (float)Rng.NextDouble() * zone.rect.height;
-                if (InsideBuilding(x, z, 3f) || InsideRoad(x, z) || InsideCourt(x, z, 1f)) continue;
+                if (InsideBuilding(x, z, 3f) || InsideRoad(x, z) || InsideCourt(x, z, 1f) || InsideWalkway(x, z)) continue;
                 float s = zone.sMin + (float)Rng.NextDouble() * (zone.sMax - zone.sMin);
                 PlaceTree(treesGO.transform, trunkMesh, canopyMesh, x, z, s, zone.leaf);
                 placed++;
@@ -565,7 +632,7 @@ public static class CampusBuilder
             guard++;
             float x = (float)(Rng.NextDouble() * 2 - 1) * half;
             float z = (float)(Rng.NextDouble() * 2 - 1) * half;
-            if (InsideBuilding(x, z, 2f) || InsideRoad(x, z) || InsideCourt(x, z, 1f)) continue;
+            if (InsideBuilding(x, z, 2f) || InsideRoad(x, z) || InsideCourt(x, z, 1f) || InsideWalkway(x, z)) continue;
             if (InsideStadium(x, z, LayoutData.TrackRadius + 2f)) continue;
             float dx = x - LayoutData.PondCx, dz = z - LayoutData.PondCz;
             if ((dx * dx) / (30f * 30f) + (dz * dz) / (16f * 16f) < 1f) continue;
@@ -676,6 +743,9 @@ public static class CampusBuilder
         BuildPlazaAndGate(root);
         BuildPond(root);
         BuildBuildings(root);
+        BuildCorridors(root);
+        BuildPavilion(root);
+        BuildRoofDetails(root);
         BuildTrees(root);
         BuildGrass(root);
         var cam = SetupCameraAndLight(root);
