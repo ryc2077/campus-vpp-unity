@@ -281,30 +281,63 @@ public static class CampusBuilder
         fieldGO.GetComponent<MeshRenderer>().sharedMaterial = fieldMat;
     }
 
+    static void BuildCourts(Transform root)
+    {
+        // 三块篮球场（.blend 实测 s3_court_*）：北场、南场、东场
+        BuildCourt(root, "CourtNorth", LayoutData.CourtNorthCx, LayoutData.CourtNorthCz, LayoutData.CourtNorthW, LayoutData.CourtNorthD);
+        BuildCourt(root, "CourtSouth", LayoutData.CourtSouthCx, LayoutData.CourtSouthCz, LayoutData.CourtSouthW, LayoutData.CourtSouthD);
+        BuildCourt(root, "CourtEast", LayoutData.CourtEastCx, LayoutData.CourtEastCz, LayoutData.CourtEastW, LayoutData.CourtEastD);
+    }
+
+    static void BuildCourt(Transform root, string name, float cx, float cz, float w, float d)
+    {
+        // 硬地球场：绿面 + 白边线/中线/中圈（程序化贴图）
+        var tex = new Texture2D(128, 64, TextureFormat.RGB24, false);
+        var green = Hex("#4E7A3E");
+        var white = Hex("#E8E8E0");
+        for (int y = 0; y < 64; y++)
+            for (int x = 0; x < 128; x++)
+            {
+                bool border = x < 2 || x >= 126 || y < 2 || y >= 62;
+                bool midline = x == 63 || x == 64;
+                float dx = (x - 64f) / 64f, dy = (y - 32f) / 32f;
+                bool circle = Mathf.Abs(Mathf.Sqrt(dx * dx + dy * dy) - 0.28f) < 0.02f;
+                tex.SetPixel(x, y, (border || midline || circle) ? white : green);
+            }
+        tex.Apply();
+        var mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+        mat.mainTexture = SaveAndLoadTexture(tex, "Assets/Textures/court-" + name + ".png");
+        mat.SetFloat("_Smoothness", 0.9f);
+        var rects = new List<(float, float, float, float)> { (cx - w / 2f, cz - d / 2f, cx + w / 2f, cz + d / 2f) };
+        var go = FlatMeshGO(name, MergeFlatQuads(rects, 0.04f), "fieldA", root);
+        go.GetComponent<MeshRenderer>().sharedMaterial = mat;
+    }
+
     static void BuildRoads(Transform root)
     {
-        float w = LayoutData.RoadWidth;
-        float half = LayoutData.GroundSize / 2f;
-        // 四条主路：西/东（南北向）、北/南（东西向）
-        Box("RoadWest", new Vector3(LayoutData.RoadWestX, 0.02f, 0), new Vector3(w, 0.04f, LayoutData.GroundSize), "road", root);
-        Box("RoadEast", new Vector3(LayoutData.RoadEastX, 0.02f, 0), new Vector3(w, 0.04f, LayoutData.GroundSize), "road", root);
-        Box("RoadNorth", new Vector3(0, 0.02f, LayoutData.RoadNorthZ), new Vector3(LayoutData.GroundSize, 0.04f, w), "road", root);
-        Box("RoadSouth", new Vector3(0, 0.02f, LayoutData.RoadSouthZ), new Vector3(LayoutData.GroundSize, 0.04f, w), "road", root);
+        // 四条主路（.blend 实测）：西/东宽 10、长 222、中心 z=29；北宽 8、长 330；南宽 14、长 330
+        float ewLen = LayoutData.RoadEastWestLength;
+        float ewC = LayoutData.RoadEastWestCenterZ;
+        float nsLen = LayoutData.RoadNorthSouthLength;
+        Box("RoadWest", new Vector3(LayoutData.RoadWestX, 0.02f, ewC), new Vector3(LayoutData.RoadWidth, 0.04f, ewLen), "road", root);
+        Box("RoadEast", new Vector3(LayoutData.RoadEastX, 0.02f, ewC), new Vector3(LayoutData.RoadWidth, 0.04f, ewLen), "road", root);
+        Box("RoadNorth", new Vector3(0, 0.02f, LayoutData.RoadNorthZ), new Vector3(nsLen, 0.04f, LayoutData.RoadNorthWidth), "road", root);
+        Box("RoadSouth", new Vector3(0, 0.02f, LayoutData.RoadSouthZ), new Vector3(nsLen, 0.04f, LayoutData.RoadSouthWidth), "road", root);
         // 黄绿中心线（细长条）
-        Box("RoadWestLine", new Vector3(LayoutData.RoadWestX, 0.05f, 0), new Vector3(0.3f, 0.02f, LayoutData.GroundSize), "roadline", root);
-        Box("RoadEastLine", new Vector3(LayoutData.RoadEastX, 0.05f, 0), new Vector3(0.3f, 0.02f, LayoutData.GroundSize), "roadline", root);
-        Box("RoadNorthLine", new Vector3(0, 0.05f, LayoutData.RoadNorthZ), new Vector3(LayoutData.GroundSize, 0.02f, 0.3f), "roadline", root);
-        Box("RoadSouthLine", new Vector3(0, 0.05f, LayoutData.RoadSouthZ), new Vector3(LayoutData.GroundSize, 0.02f, 0.3f), "roadline", root);
-        // 白虚线（合并成一个网格）：沿四条路，每 6m 一段 3m 白线
+        Box("RoadWestLine", new Vector3(LayoutData.RoadWestX, 0.05f, ewC), new Vector3(0.3f, 0.02f, ewLen), "roadline", root);
+        Box("RoadEastLine", new Vector3(LayoutData.RoadEastX, 0.05f, ewC), new Vector3(0.3f, 0.02f, ewLen), "roadline", root);
+        Box("RoadNorthLine", new Vector3(0, 0.05f, LayoutData.RoadNorthZ), new Vector3(nsLen, 0.02f, 0.3f), "roadline", root);
+        Box("RoadSouthLine", new Vector3(0, 0.05f, LayoutData.RoadSouthZ), new Vector3(nsLen, 0.02f, 0.3f), "roadline", root);
+        // 白虚线（合并成一个网格）：沿四条路，每 6m 一段 3m 白线；范围按路的实际起止
         var rects = new List<(float, float, float, float)>();
-        for (float z = -half + 6f; z < half - 3f; z += 6f)
+        for (float z = ewC - ewLen / 2f + 6f; z < ewC + ewLen / 2f - 3f; z += 6f)
         {
             rects.Add((LayoutData.RoadWestX - 3f, z, LayoutData.RoadWestX - 2.7f, z + 3f));
             rects.Add((LayoutData.RoadWestX + 2.7f, z, LayoutData.RoadWestX + 3f, z + 3f));
             rects.Add((LayoutData.RoadEastX - 3f, z, LayoutData.RoadEastX - 2.7f, z + 3f));
             rects.Add((LayoutData.RoadEastX + 2.7f, z, LayoutData.RoadEastX + 3f, z + 3f));
         }
-        for (float x = -half + 6f; x < half - 3f; x += 6f)
+        for (float x = -nsLen / 2f + 6f; x < nsLen / 2f - 3f; x += 6f)
         {
             rects.Add((x, LayoutData.RoadNorthZ - 3f, x + 3f, LayoutData.RoadNorthZ - 2.7f));
             rects.Add((x, LayoutData.RoadNorthZ + 2.7f, x + 3f, LayoutData.RoadNorthZ + 3f));
@@ -402,7 +435,9 @@ public static class CampusBuilder
         foreach (var b in LayoutData.NorthAndEast) BuildOneBuilding(b, root);
         foreach (var b in LayoutData.Wings) BuildOneBuilding(b, root);
         // 塔顶白盖：40×40 平顶肋纹大挑檐（用平板 + 肋纹条近似）
-        var tower = LayoutData.NorthAndEast[2];
+        LayoutData.Building tower = default;
+        foreach (var b in LayoutData.NorthAndEast)
+            if (b.name == "创造力中心塔") tower = b;
         Box("TowerCap", new Vector3(tower.cx, tower.h + 1.2f, tower.cz), new Vector3(40f, 1.5f, 40f), "whitecap", root);
         for (int i = -4; i <= 4; i++)
             Box("TowerCapRib", new Vector3(tower.cx + i * 4.4f, tower.h + 2.1f, tower.cz), new Vector3(0.5f, 0.4f, 40f), "whitecap", root);
@@ -464,9 +499,21 @@ public static class CampusBuilder
 
     static bool InsideRoad(float x, float z)
     {
-        float w = LayoutData.RoadWidth / 2f + 1f;
-        if (Mathf.Abs(x - LayoutData.RoadWestX) < w || Mathf.Abs(x - LayoutData.RoadEastX) < w) return true;
-        if (Mathf.Abs(z - LayoutData.RoadNorthZ) < w || Mathf.Abs(z - LayoutData.RoadSouthZ) < w) return true;
+        float ew = LayoutData.RoadWidth / 2f + 1f;
+        if (Mathf.Abs(x - LayoutData.RoadWestX) < ew || Mathf.Abs(x - LayoutData.RoadEastX) < ew) return true;
+        if (Mathf.Abs(z - LayoutData.RoadNorthZ) < LayoutData.RoadNorthWidth / 2f + 1f) return true;
+        if (Mathf.Abs(z - LayoutData.RoadSouthZ) < LayoutData.RoadSouthWidth / 2f + 1f) return true;
+        return false;
+    }
+
+    static bool InsideCourt(float x, float z, float pad)
+    {
+        if (Mathf.Abs(x - LayoutData.CourtNorthCx) < LayoutData.CourtNorthW / 2f + pad &&
+            Mathf.Abs(z - LayoutData.CourtNorthCz) < LayoutData.CourtNorthD / 2f + pad) return true;
+        if (Mathf.Abs(x - LayoutData.CourtSouthCx) < LayoutData.CourtSouthW / 2f + pad &&
+            Mathf.Abs(z - LayoutData.CourtSouthCz) < LayoutData.CourtSouthD / 2f + pad) return true;
+        if (Mathf.Abs(x - LayoutData.CourtEastCx) < LayoutData.CourtEastW / 2f + pad &&
+            Mathf.Abs(z - LayoutData.CourtEastCz) < LayoutData.CourtEastD / 2f + pad) return true;
         return false;
     }
 
@@ -495,7 +542,7 @@ public static class CampusBuilder
             {
                 float x = zone.rect.x + (float)Rng.NextDouble() * zone.rect.width;
                 float z = zone.rect.y + (float)Rng.NextDouble() * zone.rect.height;
-                if (InsideBuilding(x, z, 3f) || InsideRoad(x, z)) continue;
+                if (InsideBuilding(x, z, 3f) || InsideRoad(x, z) || InsideCourt(x, z, 1f)) continue;
                 float s = zone.sMin + (float)Rng.NextDouble() * (zone.sMax - zone.sMin);
                 PlaceTree(treesGO.transform, trunkMesh, canopyMesh, x, z, s, zone.leaf);
                 placed++;
@@ -518,7 +565,7 @@ public static class CampusBuilder
             guard++;
             float x = (float)(Rng.NextDouble() * 2 - 1) * half;
             float z = (float)(Rng.NextDouble() * 2 - 1) * half;
-            if (InsideBuilding(x, z, 2f) || InsideRoad(x, z)) continue;
+            if (InsideBuilding(x, z, 2f) || InsideRoad(x, z) || InsideCourt(x, z, 1f)) continue;
             if (InsideStadium(x, z, LayoutData.TrackRadius + 2f)) continue;
             float dx = x - LayoutData.PondCx, dz = z - LayoutData.PondCz;
             if ((dx * dx) / (30f * 30f) + (dz * dz) / (16f * 16f) < 1f) continue;
@@ -586,8 +633,8 @@ public static class CampusBuilder
         var camGO = new GameObject("AerialCamera");
         camGO.transform.SetParent(root, false);
         var cam = camGO.AddComponent<Camera>();
-        cam.transform.position = new Vector3(8f, 195f, -295f);
-        cam.transform.LookAt(new Vector3(0f, 0f, 15f));
+        cam.transform.position = LayoutData.AerialCamPos;
+        cam.transform.LookAt(LayoutData.AerialCamTarget);
         cam.fieldOfView = 50f;
         cam.clearFlags = CameraClearFlags.SolidColor;
         cam.backgroundColor = Hex("#A8C4D8");
@@ -624,6 +671,7 @@ public static class CampusBuilder
         var root = new GameObject("Campus").transform;
         BuildGround(root);
         BuildTrackAndField(root);
+        BuildCourts(root);
         BuildRoads(root);
         BuildPlazaAndGate(root);
         BuildPond(root);
@@ -631,6 +679,10 @@ public static class CampusBuilder
         BuildTrees(root);
         BuildGrass(root);
         var cam = SetupCameraAndLight(root);
+        // 运行时主控制器（播放器启动时接线仿真/UI/天气/相机；编辑器截图时不运行）
+        var mcGO = new GameObject("MainController");
+        mcGO.transform.SetParent(root, false);
+        mcGO.AddComponent<CampusVPP.MainController>();
         EditorSceneManager.SaveScene(scene, ScenePath);
         AssetDatabase.SaveAssets();
         Debug.Log("[Campus] scene saved to " + ScenePath);

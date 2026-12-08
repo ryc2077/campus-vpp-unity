@@ -1,8 +1,7 @@
 // LayoutData.cs
-// 校园布局数据表：来源是《参考图拆解与重建规格》v1 的 v6 勘误表（以标准 400m 跑道为尺子审计后的数）。
+// 布局数据表：2026-12-08 以 .blend（v6h）只读实测回填，见 /tmp/campus-layout.json。
 // 坐标系：Unity 世界坐标 x 向东、z 向北（与 Blender 的 x 东、y 北对应：Unity z = Blender y）。
-// 单位：米。五翼的精确中心以 .blend 实测为准，见 CampusBuilder 的注释；本表先按规格填。
-// 生成方式：本文件由脚本生成，手工改动会被覆盖。
+// 单位：米。本文件手工维护（.blend 实测为准），不要用脚本覆盖。
 
 using System;
 using UnityEngine;
@@ -23,28 +22,31 @@ public static class LayoutData
         public int floors;
     }
 
-    // 北侧楼群（自西向东）+ 东北两楼 + 宿舍。尺寸与中心均来自规格 v6 勘误表。
+    // 北侧楼群（自西向东）+ 东北两楼 + 宿舍 + 附属小楼。尺寸与中心均为 .blend 实测（v6h）。
     public static readonly Building[] NorthAndEast = new Building[]
     {
-        new Building { name = "艺体馆",   cx = -106f, cz = 120f, w = 100f, d = 16f, h = 12f, wall = "redwall", roof = "gymroof",  floors = 3 },
-        new Building { name = "大美轩",   cx = -19f,  cz = 120f, w = 66f,  d = 13f, h = 13f, wall = "redwhite", roof = "lightroof", floors = 4 },
+        new Building { name = "艺体馆",   cx = -106f, cz = 120f, w = 100f, d = 16f, h = 11f, wall = "redwall", roof = "gymroof",  floors = 3 },
+        new Building { name = "大美轩",   cx = -19f,  cz = 120f, w = 66f,  d = 13f, h = 14f, wall = "redwhite", roof = "lightroof", floors = 4 },
+        new Building { name = "大美轩南翼", cx = -19f, cz = 104f, w = 28f, d = 10f, h = 13f, wall = "redwhite", roof = "lightroof", floors = 4 },
         new Building { name = "创造力中心塔", cx = 32f, cz = 114f, w = 28f, d = 28f, h = 32f, wall = "glass",   roof = "whitecap", floors = 8 },
-        new Building { name = "大诚厅",   cx = 71f,   cz = 120f, w = 42f,  d = 14f, h = 13f, wall = "redwhite", roof = "lightroof", floors = 4 },
-        new Building { name = "餐厅",     cx = 124f,  cz = 95f,  w = 60f,  d = 55f, h = 10f, wall = "white",   roof = "whiteroof", floors = 3 },
-        new Building { name = "学术报告厅", cx = 124f, cz = 35f, w = 55f,  d = 50f, h = 12f, wall = "white",   roof = "pinkroof",  floors = 4 },
-        new Building { name = "宿舍",     cx = 132f,  cz = -55f, w = 43f,  d = 15f, h = 13f, wall = "white",   roof = "darkroof",  floors = 4 },
+        new Building { name = "塔楼南附楼", cx = 72f, cz = 80f,  w = 24f,  d = 12f, h = 11f, wall = "white",   roof = "darkroof", floors = 3 },
+        new Building { name = "大诚厅",   cx = 71f,   cz = 120f, w = 42f,  d = 14f, h = 14f, wall = "redwhite", roof = "lightroof", floors = 4 },
+        new Building { name = "餐厅",     cx = 124f,  cz = 105f, w = 60f,  d = 55f, h = 11f, wall = "white",   roof = "whiteroof", floors = 3 },
+        new Building { name = "学术报告厅", cx = 124f, cz = 50f,  w = 55f,  d = 50f, h = 14f, wall = "white",   roof = "pinkroof",  floors = 4 },
+        new Building { name = "宿舍",     cx = 132f,  cz = -55f, w = 43f,  d = 15f, h = 14f, wall = "white",   roof = "darkroof",  floors = 4 },
+        new Building { name = "连廊低翼", cx = 41f,   cz = -3.8f, w = 10f, d = 20.5f, h = 10f, wall = "white", roof = "darkroof", floors = 3 },
     };
 
     // 中央教学群五翼：东西向条楼，统一 4 层，白墙+红柱+深灰顶。
-    // 中心位置待 .blend 实测核对后回填（规格只给了好学→明德中心距约 93m、条间 y 距拉开约 1.66 倍）。
-    // 以下为按 v6h 总览图目测的初值，CampusBuilder 生成后须与 .blend 提取结果比对。
+    // 中心与尺寸均为 .blend 实测（v6h，s3_wing_* 空对象 + 两端端墙）：
+    // 三翼在 x=-14 一线（东西跨度 -58..30，宽 88m），两翼在 x=80 一线（36..124）。
     public static readonly Building[] Wings = new Building[]
     {
-        new Building { name = "好学", cx = -45f, cz = 78f,  w = 88f, d = 17f, h = 13f, wall = "white", roof = "darkroof", floors = 4 },
-        new Building { name = "立德", cx = -45f, cz = 52f,  w = 88f, d = 17f, h = 13f, wall = "white", roof = "darkroof", floors = 4 },
-        new Building { name = "明德", cx = -45f, cz = 26f,  w = 88f, d = 17f, h = 13f, wall = "white", roof = "darkroof", floors = 4 },
-        new Building { name = "启方", cx = 62f,  cz = 62f,  w = 88f, d = 17f, h = 13f, wall = "white", roof = "darkroof", floors = 4 },
-        new Building { name = "励学", cx = 62f,  cz = 30f,  w = 88f, d = 17f, h = 13f, wall = "white", roof = "darkroof", floors = 4 },
+        new Building { name = "好学", cx = -14f, cz = 85.5f,  w = 88f, d = 17.2f, h = 13.5f, wall = "white", roof = "darkroof", floors = 4 },
+        new Building { name = "立德", cx = -14f, cz = 35.5f,  w = 88f, d = 17.2f, h = 13.5f, wall = "white", roof = "darkroof", floors = 4 },
+        new Building { name = "明德", cx = -14f, cz = -7.5f,  w = 88f, d = 17.2f, h = 13.5f, wall = "white", roof = "darkroof", floors = 4 },
+        new Building { name = "启方", cx = 80f,  cz = 15f,    w = 88f, d = 17.2f, h = 13.5f, wall = "white", roof = "darkroof", floors = 4 },
+        new Building { name = "励学", cx = 80f,  cz = -22.5f, w = 88f, d = 17.2f, h = 13.5f, wall = "white", roof = "darkroof", floors = 4 },
     };
 
     // 跑道：体育场形，南北向长轴。中心 (-109, 18)，总长 176（直道 84 + 两端半圆 R46），宽 92，带宽 8。
@@ -56,12 +58,35 @@ public static class LayoutData
     public const float TrackRadius = 46f;
     public const float TrackLaneWidth = 8f;
 
-    // 道路：西/东 x=±165、北 y=140、南 y=-82，路宽 12。
+    // 道路：西/东 x=±165（宽 10、长 222、中心 y=29）、北 y=140（宽 8、长 330）、南 y=-82（宽 14、长 330）。均为 .blend 实测。
     public const float RoadWestX = -165f;
     public const float RoadEastX = 165f;
     public const float RoadNorthZ = 140f;
     public const float RoadSouthZ = -82f;
-    public const float RoadWidth = 12f;
+    public const float RoadWidth = 10f;       // 东西路宽
+    public const float RoadNorthWidth = 8f;   // 北路宽
+    public const float RoadSouthWidth = 14f;  // 南路宽
+    public const float RoadEastWestLength = 222f;
+    public const float RoadEastWestCenterZ = 29f;
+    public const float RoadNorthSouthLength = 330f;
+
+    // 篮球场：北场 (-14,60.5) 88×33、南场 (-14,14) 88×26、东场 (85,-3.8) 78×20.5（.blend 实测）。
+    public const float CourtNorthCx = -14f;
+    public const float CourtNorthCz = 60.5f;
+    public const float CourtNorthW = 88f;
+    public const float CourtNorthD = 33f;
+    public const float CourtSouthCx = -14f;
+    public const float CourtSouthCz = 14f;
+    public const float CourtSouthW = 88f;
+    public const float CourtSouthD = 26f;
+    public const float CourtEastCx = 85f;
+    public const float CourtEastCz = -3.8f;
+    public const float CourtEastW = 78f;
+    public const float CourtEastD = 20.5f;
+
+    // 航拍相机：.blend 内 S3_Cam_Aerial 实测（Blender 坐标 (60,-400,205)，目标 (-10,27,0)），已转 Unity 坐标。
+    public static readonly Vector3 AerialCamPos = new Vector3(60f, 205f, -400f);
+    public static readonly Vector3 AerialCamTarget = new Vector3(-10f, 0f, 27f);
 
     // 校门广场：约 88×36，中心 (0,-55)；门房 y=-71；黄牌 (38,-55)。
     public const float PlazaCx = 0f;
