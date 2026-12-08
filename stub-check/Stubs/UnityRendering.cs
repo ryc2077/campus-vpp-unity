@@ -14,9 +14,13 @@ namespace UnityEngine.Rendering
 
     public enum DefaultReflectionMode { Skybox, Custom }
     public enum AmbientMode { Skybox, Trilight, Flat, Custom }
-    public enum FogMode { Linear, Exponential, ExponentialSquared }
     public enum ShadowQuality { Disable, HardOnly, All }
     public enum VolumeUpdateMode { Automatic, Disabled }
+
+    // 混合/剔除/渲染队列（真实 Unity 均在 UnityEngine.Rendering）。
+    public enum BlendMode { Zero, One, DstColor, SrcColor, OneMinusDstColor, SrcAlpha, OneMinusSrcAlpha, DstAlpha, OneMinusDstAlpha, SrcAlphaSaturate, OneMinusSrcColor }
+    public enum CullMode { Off, Front, Back }
+    public enum RenderQueue { Background = 1000, Geometry = 2000, AlphaTest = 2450, Transparent = 3000, Overlay = 4000 }
 }
 
 namespace UnityEngine.Rendering.Universal
@@ -35,4 +39,18 @@ namespace UnityEngine.Rendering.Universal
     }
 
     public class UniversalRendererData : ScriptableObject { }
+
+    public class UniversalAdditionalCameraData : Component
+    {
+        public float renderScale = 1f;
+        public bool renderShadows = true;
+    }
+
+    public static class UniversalAdditionalCameraDataExtensions
+    {
+        public static UniversalAdditionalCameraData GetUniversalAdditionalCameraData(this Camera cam)
+        {
+            return cam == null ? null : cam.GetComponent<UniversalAdditionalCameraData>();
+        }
+    }
 }

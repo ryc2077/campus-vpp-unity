@@ -56,6 +56,7 @@ namespace UnityEngine.UI
         public string text;
         public Font font;
         public int fontSize = 14;
+        public FontStyle fontStyle;
         public TextAnchor alignment;
         public bool supportRichText;
         public bool resizeTextForBestFit;
@@ -88,7 +89,10 @@ namespace UnityEngine.UI
 
     public class Selectable : Graphic
     {
+        public enum Transition { None, ColorTint, SpriteSwap, Animation }
         public bool interactable = true;
+        public Transition transition;
+        public Graphic targetGraphic;
     }
 
     public class Button : Selectable
@@ -108,6 +112,7 @@ namespace UnityEngine.UI
         public SliderEvent onValueChanged = new SliderEvent();
         public RectTransform fillRect;
         public RectTransform handleRect;
+        public void SetValueWithoutNotify(float v) { value = v; }
     }
 
     public class Toggle : Selectable
@@ -120,11 +125,27 @@ namespace UnityEngine.UI
 
     public class Dropdown : Selectable
     {
+        public class OptionData
+        {
+            public string text;
+            public Sprite image;
+            public OptionData() { }
+            public OptionData(string t) { text = t; }
+            public OptionData(Sprite img) { image = img; }
+            public OptionData(string t, Sprite img) { text = t; image = img; }
+        }
         public class DropdownEvent : UnityEngine.Events.UnityEvent<int> { }
         public int value;
         public DropdownEvent onValueChanged = new DropdownEvent();
+        public System.Collections.Generic.List<OptionData> options = new System.Collections.Generic.List<OptionData>();
+        public Text captionText;
+        public RectTransform template;
+        public Text itemText;
         public void ClearOptions() { }
         public void AddOptions(System.Collections.Generic.List<string> o) { }
+        public void AddOptions(System.Collections.Generic.List<OptionData> o) { }
+        public void RefreshShownValue() { }
+        public void SetValueWithoutNotify(int v) { value = v; }
     }
 
     public class ScrollRect : Behaviour
@@ -133,6 +154,14 @@ namespace UnityEngine.UI
         public RectTransform viewport;
         public bool horizontal = true;
         public bool vertical = true;
+        public float scrollSensitivity = 1f;
+        public float verticalNormalizedPosition = 1f;
+        public float horizontalNormalizedPosition;
+    }
+
+    public class Mask : Behaviour
+    {
+        public bool showMaskGraphic = true;
     }
 
     public class RectOffset
@@ -184,6 +213,15 @@ namespace UnityEngine.UI
 
 namespace UnityEngine.EventSystems
 {
+    public class EventSystem : MonoBehaviour
+    {
+        public static EventSystem current;
+    }
+
+    public class BaseInputModule : MonoBehaviour { }
+
+    public class StandaloneInputModule : BaseInputModule { }
+
     public class PointerEventData
     {
         public Vector2 position;

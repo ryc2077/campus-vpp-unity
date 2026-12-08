@@ -15,6 +15,8 @@ namespace UnityEngine
         public static GameObject Instantiate(GameObject original) => original;
         public static T[] FindObjectsOfType<T>() where T : Object => new T[0];
         public static T[] FindObjectsByType<T>(FindObjectsSortMode sortMode) where T : Object => new T[0];
+        public static T FindFirstObjectByType<T>() where T : Object => null;
+        public static T FindAnyObjectByType<T>() where T : Object => null;
         public static Object FindObjectOfType(Type type) => null;
         public static implicit operator bool(Object o) => o != null;
     }
@@ -51,6 +53,10 @@ namespace UnityEngine
     public class WaitForEndOfFrame { }
     public class WaitForFixedUpdate { }
 
+    public enum PrimitiveType { Sphere, Capsule, Cylinder, Cube, Plane, Quad }
+
+    public class Collider : Component { }
+
     public class GameObject : Object
     {
         public Transform transform;
@@ -59,6 +65,7 @@ namespace UnityEngine
         public string tag;
         public GameObject() { transform = new Transform { gameObject = this }; }
         public GameObject(string name) : this() { this.name = name; }
+        public GameObject(string name, params Type[] components) : this(name) { }
         public T AddComponent<T>() where T : Component, new()
         {
             var c = new T();
@@ -72,6 +79,7 @@ namespace UnityEngine
         public void SetActive(bool v) { activeSelf = v; }
         public static GameObject Find(string name) => null;
         public static GameObject FindWithTag(string tag) => null;
+        public static GameObject CreatePrimitive(PrimitiveType type) => new GameObject(type.ToString());
     }
 
     public class Transform : Component
@@ -95,8 +103,13 @@ namespace UnityEngine
         public Transform GetChild(int i) => null;
         public void LookAt(Vector3 target) { }
         public void LookAt(Transform target) { }
+        public void LookAt(Vector3 target, Vector3 worldUp) { }
         public void Rotate(Vector3 eulers) { }
+        public void Rotate(float xAngle, float yAngle, float zAngle) { }
         public void Translate(Vector3 t) { }
+        public void SetAsFirstSibling() { }
+        public void SetAsLastSibling() { }
+        public System.Collections.IEnumerator GetEnumerator() => null;
     }
 
     public class RectTransform : Transform
@@ -189,6 +202,7 @@ namespace UnityEngine
         public static Quaternion Euler(Vector3 e) => identity;
         public static Quaternion LookRotation(Vector3 f) => identity;
         public static Quaternion LookRotation(Vector3 f, Vector3 up) => identity;
+        public static Quaternion FromToRotation(Vector3 from, Vector3 to) => identity;
         public static Vector3 operator *(Quaternion q, Vector3 v) => v;
         public Vector3 eulerAngles => Vector3.zero;
     }
@@ -213,6 +227,8 @@ namespace UnityEngine
         public static Color HSVToRGB(float h, float s, float v) => new Color(v, v, v);
         public static bool operator ==(Color a, Color b) => a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
         public static bool operator !=(Color a, Color b) => !(a == b);
+        public static Color operator *(Color a, float d) => new Color(a.r * d, a.g * d, a.b * d, a.a);
+        public static Color operator *(float d, Color a) => a * d;
         public override bool Equals(object o) => o is Color c && this == c;
         public override int GetHashCode() => r.GetHashCode() ^ g.GetHashCode() ^ b.GetHashCode() ^ a.GetHashCode();
     }
@@ -329,6 +345,8 @@ namespace UnityEngine
         public static void DrawLine(Vector3 a, Vector3 b, Color c) { }
     }
 
+    public enum RuntimePlatform { OSXEditor, OSXPlayer, WindowsPlayer, WindowsEditor, IPhonePlayer, Android, LinuxPlayer, LinuxEditor, WebGLPlayer, WindowsServer, OSXServer, LinuxServer }
+
     public static class Application
     {
         public static string persistentDataPath => "/tmp";
@@ -339,6 +357,7 @@ namespace UnityEngine
         public static bool isPlaying => true;
         public static bool isEditor => false;
         public static string version => "1.0";
+        public static RuntimePlatform platform => RuntimePlatform.WindowsPlayer;
         public static void Quit() { }
         public static void OpenURL(string url) { }
     }
@@ -379,13 +398,17 @@ namespace UnityEngine
         public static void Save() { }
     }
 
+    public enum FogMode { Linear, Exponential, ExponentialSquared }
+
     public static class RenderSettings
     {
         public static bool fog;
+        public static FogMode fogMode;
         public static Color fogColor = Color.white;
         public static float fogDensity;
         public static float fogStartDistance;
         public static float fogEndDistance;
+        public static Color backgroundColor = Color.black;
         public static Material skybox;
         public static UnityEngine.Rendering.AmbientMode ambientMode;
         public static Color ambientSkyColor = Color.white;
@@ -396,6 +419,8 @@ namespace UnityEngine
         public static Light sun;
     }
 
+    public enum AnisotropicFiltering { Disable, Enable, ForceEnable }
+
     public static class QualitySettings
     {
         public static int antiAliasing;
@@ -403,6 +428,7 @@ namespace UnityEngine
         public static int pixelLightCount;
         public static bool softParticles;
         public static int masterTextureLimit;
+        public static AnisotropicFiltering anisotropicFiltering;
         public static UnityEngine.Rendering.RenderPipelineAsset renderPipeline;
     }
 
@@ -440,6 +466,8 @@ namespace UnityEngine
         public float aspect = 16f / 9f;
         public bool orthographic;
         public float orthographicSize = 5f;
+        public int pixelWidth => 1280;
+        public int pixelHeight => 720;
         public int cullingMask = -1;
         public int depth;
         public void Render() { }
@@ -466,6 +494,7 @@ namespace UnityEngine
         public Texture2D(int w, int h, TextureFormat f, bool mip) { width = w; height = h; }
         public void SetPixel(int x, int y, Color c) { }
         public void SetPixels(Color[] c) { }
+        public void SetPixels32(Color32[] c) { }
         public void SetPixels(int x, int y, int w, int h, Color[] c) { }
         public Color GetPixel(int x, int y) => Color.white;
         public Color[] GetPixels() => new Color[0];
@@ -479,6 +508,10 @@ namespace UnityEngine
     public class Sprite : Object
     {
         public static Sprite Create(Texture2D tex, Rect rect, Vector2 pivot) => new Sprite();
+        public static Sprite Create(Texture2D tex, Rect rect, Vector2 pivot, float pixelsPerUnit) => new Sprite();
+        public static Sprite Create(Texture2D tex, Rect rect, Vector2 pivot, float pixelsPerUnit, uint extrude) => new Sprite();
+        public static Sprite Create(Texture2D tex, Rect rect, Vector2 pivot, float pixelsPerUnit, uint extrude, SpriteMeshType meshType) => new Sprite();
+        public static Sprite Create(Texture2D tex, Rect rect, Vector2 pivot, float pixelsPerUnit, uint extrude, SpriteMeshType meshType, Vector4 border) => new Sprite();
         public Rect rect => new Rect(0, 0, 0, 0);
     }
 
@@ -495,6 +528,7 @@ namespace UnityEngine
         public Shader shader;
         public Texture mainTexture;
         public Color color = Color.white;
+        public int renderQueue;
         public void SetFloat(string n, float v) { }
         public void SetFloat(int id, float v) { }
         public float GetFloat(string n) => 0f;
@@ -534,13 +568,13 @@ namespace UnityEngine
     public class MeshFilter : Component
     {
         public Mesh sharedMesh;
-        public Mesh mesh => sharedMesh;
+        public Mesh mesh { get { return sharedMesh; } set { sharedMesh = value; } }
     }
 
     public class MeshRenderer : Renderer
     {
         public new Material sharedMaterial;
-        public new Material material => sharedMaterial;
+        public new Material material { get { return sharedMaterial; } set { sharedMaterial = value; } }
         public Material[] sharedMaterials;
     }
 
@@ -550,7 +584,7 @@ namespace UnityEngine
         public ShadowCastingMode shadowCastingMode;
         public bool receiveShadows;
         public Material sharedMaterial;
-        public Material material => sharedMaterial;
+        public Material material { get { return sharedMaterial; } set { sharedMaterial = value; } }
     }
 
     public class SkinnedMeshRenderer : Renderer { }
@@ -570,6 +604,9 @@ namespace UnityEngine
 
     public enum TextAnchor { UpperLeft, UpperCenter, UpperRight, MiddleLeft, MiddleCenter, MiddleRight, LowerLeft, LowerCenter, LowerRight }
     public enum TextAlignment { Left, Center, Right }
+
+    public enum FontStyle { Normal, Bold, Italic, BoldAndItalic }
+    public enum SpriteMeshType { FullRect, Tight }
 
     public class Font : Object
     {
@@ -596,6 +633,7 @@ namespace UnityEngine
         public static T Load<T>(string path) where T : Object => null;
         public static Object Load(string path) => null;
         public static Object Load(string path, Type t) => null;
+        public static T GetBuiltinResource<T>(string path) where T : Object => null;
     }
 
     public enum KeyCode
@@ -639,6 +677,7 @@ namespace UnityEngine
         public MainModule main => new MainModule();
         public EmissionModule emission => new EmissionModule();
         public ShapeModule shape => new ShapeModule();
+        public bool playOnAwake = true;
         public void Play() { }
         public void Stop() { }
         public bool isPlaying => false;
@@ -646,11 +685,33 @@ namespace UnityEngine
         public void Clear() { }
         public float time;
 
+        public struct MinMaxCurve
+        {
+            public float constant;
+            public float constantMin;
+            public float constantMax;
+            public MinMaxCurve(float c) { constant = c; constantMin = c; constantMax = c; }
+            public MinMaxCurve(float min, float max) { constant = max; constantMin = min; constantMax = max; }
+            public static implicit operator MinMaxCurve(float f) => new MinMaxCurve(f);
+            public static implicit operator float(MinMaxCurve c) => c.constant;
+        }
+
+        public struct MinMaxColor
+        {
+            public Color color;
+            public MinMaxColor(Color c) { color = c; }
+            public static implicit operator MinMaxColor(Color c) => new MinMaxColor(c);
+        }
+
         public struct MainModule
         {
             public MinMaxCurve startLifetime;
             public MinMaxCurve startSpeed;
             public MinMaxCurve startSize;
+            public bool startSize3D;
+            public MinMaxCurve startSizeX;
+            public MinMaxCurve startSizeY;
+            public MinMaxCurve startSizeZ;
             public MinMaxColor startColor;
             public MinMaxCurve startRotation;
             public float duration;
@@ -674,7 +735,16 @@ namespace UnityEngine
             public Vector3 scale;
             public float radius;
             public Vector3 boxThickness;
+            public float randomDirectionAmount;
         }
+    }
+
+    public enum ParticleSystemRenderMode { Billboard, Stretch, HorizontalBillboard, VerticalBillboard, Mesh, None }
+
+    public class ParticleSystemRenderer : Renderer
+    {
+        public new Material material { get { return sharedMaterial; } set { sharedMaterial = value; } }
+        public ParticleSystemRenderMode renderMode;
     }
 
     public struct MinMaxCurve

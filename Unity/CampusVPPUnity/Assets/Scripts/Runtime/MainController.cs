@@ -27,6 +27,8 @@ namespace CampusVPP
 
         string currentWeather = "sunny";
         string currentScene = "overview";
+        string classroomStrategy = "opt";
+        string acDriveKey = "";
         float hour = 9f;
         bool playing;
         string qualityTier = "balanced";
@@ -65,14 +67,9 @@ namespace CampusVPP
             details.Setup();
             details.SetVisible(currentScene);
 
-            // 教室模型：三种策略各算一次
+            // 教室模型：三种策略各算一次（按当前天气；切天气后在 OnWeatherSelected 里重算）
             classroom = new ClassroomModel();
-            ClassroomResults = new Dictionary<string, Dictionary<string, float>>
-            {
-                { "gate", classroom.Simulate("gate") },
-                { "const", classroom.Simulate("const") },
-                { "opt", classroom.Simulate("opt") }
-            };
+            RebuildClassroomResults();
 
             // 3D 标签
             Font uiFont = LoadCJKFont();
@@ -84,6 +81,8 @@ namespace CampusVPP
             ui.Setup(sim, weather, uiFont,
                 OnSceneSelected, OnWeatherSelected, OnQualitySelected,
                 OnHourChanged, OnPlayToggled, OnUndergroundToggled);
+            ui.ShellToggled += open => details.SetStorageShellTransparent(open);
+            ui.ClassroomStrategyChanged += s => classroomStrategy = s;
             ui.SetScene(currentScene);
 
             // 画质：已保存的选择 > 显卡自动检测（照搬 quality_settings.gd 的优先级）
@@ -115,6 +114,34 @@ namespace CampusVPP
             sim.Build(p, weather.CurrentPreset);
         }
 
+        // 教室三策略重算（按当前天气设室外温度偏移；切天气后必须重算，否则是晴天旧数）。
+        void RebuildClassroomResults()
+        {
+            var w = weather != null ? weather.CurrentPreset : null;
+            classroom.SetWeather(ToutDeltaFor(currentWeather),
+                w != null ? w.PvFactor : 1f, w != null ? w.Rise : 6f, w != null ? w.Set : 19f);
+            ClassroomResults = new Dictionary<string, Dictionary<string, float>>
+            {
+                { "gate", classroom.Simulate("gate") },
+                { "const", classroom.Simulate("const") },
+                { "opt", classroom.Simulate("opt") }
+            };
+        }
+
+        // tout_delta 不在 WeatherPreset 契约内，按 weather.json 自带：
+        // 晴 0 / 多云 -1.5 / 阴 -3 / 雨 -4.5 / 暴雨 -5.5（与 ScenePanel 同表）。
+        static float ToutDeltaFor(string key)
+        {
+            switch (key)
+            {
+                case "cloudy": return -1.5f;
+                case "overcast": return -3f;
+                case "rain": return -4.5f;
+                case "storm": return -5.5f;
+                default: return 0f;
+            }
+        }
+
         void Update()
         {
             float delta = Time.deltaTime;
@@ -135,6 +162,20 @@ namespace CampusVPP
             {
                 refreshTimer = 0f;
                 ui.Refresh(hour);
+                // 细节场景实时驱动：储能 SOC 指示/风扇流光 + 3D 标签 SOC。
+                var st = sim.StateAt(hour);
+                details.SetSoc(st.Soc);
+                details.UpdateStorageFrame(st.Batt, 0.25f);
+                labels.SetSoc(st.Soc);
+                // 教室 3D 内景：按当前策略的逐点温度/空调开关驱动导风板与温度计
+                //（策略或天气变了才重算一次序列，否则直接取缓存的逐点值）。
+                string acKey = classroomStrategy + "|" + currentWeather;
+                if (acKey != acDriveKey)
+                {
+                    acDriveKey = acKey;
+                    classroom.Simulate(classroomStrategy);
+                }
+                details.SetAc(classroom.AcOnAt(hour), classroom.TempAt(hour), Time.time);
             }
 
             perfTimer += delta;
@@ -158,8 +199,9 @@ namespace CampusVPP
         void OnSceneSelected(string key)
         {
             currentScene = key;
-            details.SetVisible(key);
+            details.SetVisible(key); // 进储能场景时自动开壳，出场景时关壳
             ui.SetScene(key);
+            ui.SetShellOpen(key == "storage"); // 面板开关文案与壳体状态同步
             switch (key)
             {
                 case "pv": camFly.FlyTo(CameraFly.PV); break;
@@ -176,6 +218,7 @@ namespace CampusVPP
             currentWeather = key;
             weather.SetWeather(key);
             RebuildSim();
+            RebuildClassroomResults();
             ui.Refresh(hour);
         }
 
